@@ -1,0 +1,163 @@
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+
+from sklearn.model_selection import (
+    train_test_split,
+    cross_val_score
+)
+
+from sklearn.tree import (
+    DecisionTreeClassifier,
+    plot_tree
+)
+
+from sklearn.ensemble import RandomForestClassifier
+
+from sklearn.metrics import (
+    accuracy_score,
+    classification_report,
+    confusion_matrix
+)
+
+# -----------------------
+# Load Dataset
+# -----------------------
+
+df = pd.read_csv("/workspaces/Task_5_Decision_Trees_and_Random_Forests/archive (4).zip")   # change if filename differs
+
+print("First 5 Rows")
+print(df.head())
+
+print("\nDataset Shape")
+print(df.shape)
+
+# -----------------------
+# Features and Target
+# -----------------------
+
+X = df.drop("target", axis=1)
+y = df["target"]
+
+# -----------------------
+# Train Test Split
+# -----------------------
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X,
+    y,
+    test_size=0.2,
+    random_state=42
+)
+
+# -----------------------
+# Decision Tree
+# -----------------------
+
+dt_model = DecisionTreeClassifier(
+    max_depth=4,
+    random_state=42
+)
+
+dt_model.fit(X_train, y_train)
+
+dt_pred = dt_model.predict(X_test)
+
+dt_acc = accuracy_score(y_test, dt_pred)
+
+print("\nDecision Tree Accuracy:", dt_acc)
+
+print("\nDecision Tree Report")
+print(classification_report(y_test, dt_pred))
+
+# -----------------------
+# Visualize Tree
+# -----------------------
+
+plt.figure(figsize=(15,8))
+
+plot_tree(
+    dt_model,
+    feature_names=X.columns,
+    class_names=["No Disease", "Disease"],
+    filled=True
+)
+
+plt.title("Decision Tree")
+plt.show()
+
+# -----------------------
+# Random Forest
+# -----------------------
+
+rf_model = RandomForestClassifier(
+    n_estimators=100,
+    random_state=42
+)
+
+rf_model.fit(X_train, y_train)
+
+rf_pred = rf_model.predict(X_test)
+
+rf_acc = accuracy_score(y_test, rf_pred)
+
+print("\nRandom Forest Accuracy:", rf_acc)
+
+print("\nRandom Forest Report")
+print(classification_report(y_test, rf_pred))
+
+# -----------------------
+# Feature Importance
+# -----------------------
+
+importance = pd.DataFrame({
+    "Feature": X.columns,
+    "Importance": rf_model.feature_importances_
+})
+
+importance = importance.sort_values(
+    by="Importance",
+    ascending=False
+)
+
+print("\nFeature Importance")
+print(importance)
+
+plt.figure(figsize=(10,6))
+
+plt.bar(
+    importance["Feature"],
+    importance["Importance"]
+)
+
+plt.xticks(rotation=90)
+
+plt.title("Random Forest Feature Importance")
+plt.show()
+
+# -----------------------
+# Cross Validation
+# -----------------------
+
+cv_scores = cross_val_score(
+    rf_model,
+    X,
+    y,
+    cv=5
+)
+
+print("\nCross Validation Scores")
+print(cv_scores)
+
+print(
+    "Average CV Accuracy:",
+    cv_scores.mean()
+)
+
+# -----------------------
+# Comparison
+# -----------------------
+
+print("\nModel Comparison")
+print("Decision Tree Accuracy :", dt_acc)
+print("Random Forest Accuracy :", rf_acc)
